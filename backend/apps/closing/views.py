@@ -10,33 +10,13 @@ from rest_framework.views import APIView
 
 from apps.closing.models import CashClosure
 from apps.closing.services import AlreadyClosedError, CashClosureService, NotAdminError
+from apps.common.tenancy import resolve_tenant_merchant_id
 from apps.orders.models import Order
 from apps.payments.models import Payment
 
 
 def _resolve_merchant_id(request):
-    mid = getattr(request, "tenant_merchant_id", None)
-    if mid is not None:
-        return mid
-    slug = request.query_params.get("merchant_slug") or request.headers.get("X-Merchant-Slug") or request.META.get("HTTP_X_MERCHANT_SLUG")
-    if slug:
-        try:
-            from apps.tenancy.models import Merchant
-            m = Merchant.objects.filter(slug=slug).first()
-            if m:
-                return m.pk
-            m = Merchant.all_objects.filter(slug=slug).first()
-            if m:
-                return m.pk
-        except Exception:
-            pass
-    raw = request.query_params.get("merchant_id") or request.headers.get("X-Merchant-Id") or request.META.get("HTTP_X_MERCHANT_ID")
-    if raw:
-        try:
-            return int(raw)
-        except (ValueError, TypeError):
-            return None
-    return None
+    return resolve_tenant_merchant_id(request)
 
 
 def _resolve_cashier(request, merchant_id):

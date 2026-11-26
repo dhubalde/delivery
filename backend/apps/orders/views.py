@@ -16,6 +16,7 @@ from apps.catalog.models import Flavor, Product
 from apps.catalog.services.flavor_policy import FlavorPolicyError, PoteFlavorPolicy
 from apps.payments.models import Payment
 from apps.common.models import IdempotencyKey
+from apps.common.tenancy import resolve_tenant_merchant_id
 from apps.orders.models import Order, OrderItem, PrintJob
 from apps.orders.services import OrderService
 from apps.orders.state_machine import GuardViolationError, InvalidTransitionError
@@ -26,27 +27,7 @@ from apps.tenancy.services.hours import is_open
 
 
 def _resolve_merchant_id(request):
-    mid = getattr(request, "tenant_merchant_id", None)
-    if mid is not None:
-        return mid
-    slug = request.query_params.get("merchant_slug") or request.headers.get("X-Merchant-Slug") or request.META.get("HTTP_X_MERCHANT_SLUG")
-    if slug:
-        try:
-            m = Merchant.objects.filter(slug=slug).first()
-            if m:
-                return m.pk
-            m = Merchant.all_objects.filter(slug=slug).first()
-            if m:
-                return m.pk
-        except Exception:
-            pass
-    raw = request.query_params.get("merchant_id") or request.headers.get("X-Merchant-Id") or request.META.get("HTTP_X_MERCHANT_ID")
-    if raw:
-        try:
-            return int(raw)
-        except (ValueError, TypeError):
-            return None
-    return None
+    return resolve_tenant_merchant_id(request)
 
 
 def _serialize_order(order):

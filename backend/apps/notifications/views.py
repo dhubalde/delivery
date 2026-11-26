@@ -3,9 +3,9 @@ import logging
 from django.utils import timezone
 
 from rest_framework import generics, permissions, status
-from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from apps.common.tenancy import require_tenant_merchant_id
 from apps.notifications.models import Notification, NotificationRecipientType, NotificationType
 from apps.notifications.serializers import NotificationSerializer
 
@@ -15,22 +15,7 @@ LOGISTICS_REMINDER_MINUTES = 45
 
 
 def _require_merchant_id(request):
-    mid = getattr(request, "tenant_merchant_id", None)
-    if mid is not None:
-        return mid
-    slug = request.query_params.get("merchant_slug") or request.headers.get("X-Merchant-Slug") or request.META.get("HTTP_X_MERCHANT_SLUG")
-    if slug:
-        from apps.tenancy.models import Merchant
-        m = Merchant.objects.filter(slug=slug).first()
-        if m:
-            return m.pk
-    raw = request.query_params.get("merchant_id") or request.headers.get("X-Merchant-Id") or request.META.get("HTTP_X_MERCHANT_ID")
-    if raw:
-        try:
-            return int(raw)
-        except (ValueError, TypeError):
-            pass
-    raise ValidationError({"merchant": "merchant context required (merchant_slug, X-Merchant-Slug or X-Merchant-Id header)"})
+    return require_tenant_merchant_id(request)
 
 
 def _maybe_create_cash_reminders(mid: int) -> None:

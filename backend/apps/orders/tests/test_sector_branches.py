@@ -113,11 +113,12 @@ class TestSectorGuard:
         )
         assert response.status_code in (200, 201, 204)
 
-    def test_anonymous_keeps_legacy_behavior(self):
+    def test_anonymous_transition_is_rejected(self):
+        """A state transition is a panel write: no token, no transition."""
         order = OrderFactory(state=Order.State.RECIBIDO)
         response = APIClient().post(
             f"/api/v1/orders/{order.pk}/transition/",
             {"to_state": "PREPARACION"},
             format="json",
         )
-        assert response.status_code in (200, 201, 204)
+        assert response.status_code == 401

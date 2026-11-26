@@ -56,14 +56,15 @@ class TestExpiredTokenGuard:
         response = client.get("/api/v1/merchant/")
         assert response.status_code == 401
 
-    def test_header_flow_without_token_still_works(self):
+    def test_header_without_token_is_rejected(self):
+        """A slug header is not a credential: the panel requires a JWT."""
         from apps.catalog.tests.factories import MerchantFactory
 
         m = MerchantFactory()
         client = APIClient()
         client.credentials(HTTP_X_MERCHANT_SLUG=m.slug)
         response = client.get("/api/v1/merchant/")
-        assert response.status_code == 200
+        assert response.status_code == 401
 
 
 class TestTokenBoundTenant:
@@ -91,13 +92,11 @@ class TestTokenBoundTenant:
         response = client.get("/api/v1/employees/")
         assert response.status_code == 403
 
-    def test_header_flow_still_works_without_token(self):
+    def test_header_without_token_cannot_list_employees(self):
         profile = PlatformUserFactory(role="ADMIN")
         EmployeeFactory(merchant=profile.merchant, cuil="20333333333")
         client = APIClient()
         response = client.get(
             "/api/v1/employees/", {"merchant_slug": profile.merchant.slug}
         )
-        assert response.status_code == 200
-        assert {e["merchant_id"] for e in response.data} == {profile.merchant_id}
-        assert Employee.objects.count() >= 1
+        assert response.status_code == 401

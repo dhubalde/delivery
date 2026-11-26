@@ -4,31 +4,11 @@ from rest_framework.response import Response
 
 from apps.catalog.models import Category, Flavor, Product, CatalogStat
 from apps.catalog.serializers import CategorySerializer, FlavorSerializer, ProductSerializer
-from apps.tenancy.models import Merchant
+from apps.common.tenancy import resolve_tenant_merchant_id
 
 
 def _resolve_merchant_id(request):
-    mid = getattr(request, "tenant_merchant_id", None)
-    if mid is not None:
-        return mid
-    slug = request.query_params.get("merchant_slug") or request.headers.get("X-Merchant-Slug") or request.META.get("HTTP_X_MERCHANT_SLUG")
-    if slug:
-        try:
-            m = Merchant.objects.filter(slug=slug).first()
-            if m:
-                return m.pk
-            m = Merchant.all_objects.filter(slug=slug).first()
-            if m:
-                return m.pk
-        except Exception:
-            pass
-    raw = request.query_params.get("merchant_id") or request.headers.get("X-Merchant-Id") or request.META.get("HTTP_X_MERCHANT_ID")
-    if raw:
-        try:
-            return int(raw)
-        except (ValueError, TypeError):
-            return None
-    return None
+    return resolve_tenant_merchant_id(request)
 
 
 class CategoryListCreateView(generics.ListCreateAPIView):

@@ -7,6 +7,7 @@ from apps.catalog.tests.factories import MerchantFactory
 from apps.orders.models import Order, PrintJob
 from apps.orders.tests.factories import OrderFactory
 from apps.tenancy.tests.factories import PlatformUserFactory
+from apps.tenancy.tests.helpers import tenant_client
 
 pytestmark = pytest.mark.django_db
 
@@ -39,8 +40,7 @@ class TestOrderSearchFilters:
         merchant = MerchantFactory()
         OrderFactory(merchant=merchant, code=7)
         OrderFactory(merchant=merchant, code=9)
-        client = APIClient()
-        client.credentials(HTTP_X_MERCHANT_SLUG=merchant.slug)
+        client = tenant_client(merchant)
         data = client.get("/api/v1/orders/", {"code": 7}).json()
         assert [o["code"] for o in data] == [7]
 
@@ -48,8 +48,7 @@ class TestOrderSearchFilters:
         merchant = MerchantFactory()
         OrderFactory(merchant=merchant, code=1, customer_name="María López", customer_phone="+543446000111")
         OrderFactory(merchant=merchant, code=2, customer_name="Juan Pérez", customer_phone="+543446000222")
-        client = APIClient()
-        client.credentials(HTTP_X_MERCHANT_SLUG=merchant.slug)
+        client = tenant_client(merchant)
         by_name = client.get("/api/v1/orders/", {"customer": "maría"}).json()
         assert [o["code"] for o in by_name] == [1]
         by_phone = client.get("/api/v1/orders/", {"customer": "6000222"}).json()
@@ -59,8 +58,7 @@ class TestOrderSearchFilters:
         merchant = MerchantFactory()
         OrderFactory(merchant=merchant, code=123, customer_name="María López", customer_phone="+543446000111")
         OrderFactory(merchant=merchant, code=999, customer_name="Juan Pérez", customer_phone="+543446000222")
-        client = APIClient()
-        client.credentials(HTTP_X_MERCHANT_SLUG=merchant.slug)
+        client = tenant_client(merchant)
         by_code = client.get("/api/v1/orders/", {"q": "23"}).json()
         assert [o["code"] for o in by_code] == [123]
         by_phone = client.get("/api/v1/orders/", {"q": "6000222"}).json()
@@ -73,8 +71,7 @@ class TestOrderSearchFilters:
         b = MerchantFactory()
         OrderFactory(merchant=a, code=1, customer_name="María López")
         OrderFactory(merchant=b, code=1, customer_name="María López")
-        client = APIClient()
-        client.credentials(HTTP_X_MERCHANT_SLUG=a.slug)
+        client = tenant_client(a)
         data = client.get("/api/v1/orders/", {"customer": "maría"}).json()
         assert all(o["merchant_id"] == a.pk for o in data)
 

@@ -326,9 +326,8 @@ class TestBrCie08Transferencias:
         assert closure.ticket_payload["totals"]["TRANSFERENCIAS"] == "0.00"
 
     def test_preview_totals_include_transferencias(self):
-        from rest_framework.test import APIClient
-
         from apps.closing.views import _compute_preview
+        from apps.tenancy.tests.helpers import tenant_client
 
         merchant = MerchantFactory()
         day = _today()
@@ -338,7 +337,7 @@ class TestBrCie08Transferencias:
         assert totals["TRANSFERENCIAS"] == "80.00"
         assert totals["TOTAL"] == "80.00"
         # the API surface exposes it too (dashboard + cierre de caja preview)
-        client = APIClient()
-        resp = client.get("/api/v1/cash/close/", {"merchant_slug": merchant.slug, "business_date": day.isoformat()})
+        client = tenant_client(merchant)
+        resp = client.get("/api/v1/cash/close/", {"business_date": day.isoformat()})
         assert resp.status_code == 200, resp.content
         assert resp.json()["totals"]["TRANSFERENCIAS"] == "80.00"

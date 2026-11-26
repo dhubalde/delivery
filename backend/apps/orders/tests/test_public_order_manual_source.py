@@ -15,6 +15,7 @@ from apps.catalog.tests.factories import CategoryFactory, ProductFactory, Mercha
 from apps.orders.models import Order
 from apps.payments.models import Payment
 from apps.tenancy.models import Schedule, TimeRange
+from apps.tenancy.tests.helpers import tenant_client
 
 pytestmark = pytest.mark.django_db
 
@@ -52,8 +53,8 @@ def _post_order(client, slug, product, *, source=None, method="EFECTIVO", amount
     )
 
 
-def _get_board(client, merchant):
-    return client.get("/api/v1/orders", HTTP_X_MERCHANT_ID=str(merchant.pk))
+def _get_board(merchant):
+    return tenant_client(merchant).get("/api/v1/orders")
 
 
 class TestManualOrderSource:
@@ -64,7 +65,7 @@ class TestManualOrderSource:
         client = APIClient()
         resp = _post_order(client, merchant.slug, product, source="MANUAL")
         assert resp.status_code == 201, resp.content
-        board = _get_board(client, merchant)
+        board = _get_board(merchant)
         assert board.status_code == 200
         sources = {o["code"]: o.get("source") for o in board.json()}
         assert sources[resp.json()["code"]] == "MANUAL"
@@ -77,7 +78,7 @@ class TestManualOrderSource:
         assert resp_missing.status_code == 201
         resp_invalid = _post_order(client, merchant.slug, product, source="HACK", method="EFECTIVO", amount="100.00")
         assert resp_invalid.status_code == 201, resp_invalid.content
-        board = _get_board(client, merchant).json()
+        board = _get_board(merchant).json()
         sources = {o["code"]: o.get("source") for o in board}
         assert sources[resp_missing.json()["code"]] == "WEB"
         assert sources[resp_invalid.json()["code"]] == "WEB"

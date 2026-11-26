@@ -66,14 +66,13 @@ class TestTenantIsolationBrX01:
         finally:
             set_tenant_merchant_id(None)
 
-    def test_middleware_sets_from_header(self):
+    def test_middleware_rejects_unauthenticated_tenant_path(self):
+        """The tenant never comes from X-Merchant-Id on a panel path."""
         m = MerchantFactory()
         factory = RequestFactory()
         req = factory.get("/api/v1/orders", HTTP_X_MERCHANT_ID=str(m.pk))
-        TenantContextMiddleware(lambda r: r).process_request(req)
-        assert req.tenant_merchant_id == m.pk
-        assert get_tenant_merchant_id() == m.pk
-        set_tenant_merchant_id(None)
+        response = TenantContextMiddleware(lambda r: r).process_request(req)
+        assert response.status_code == 401
 
     def test_middleware_resolves_slug(self):
         m = MerchantFactory(slug="helado-test-slug")

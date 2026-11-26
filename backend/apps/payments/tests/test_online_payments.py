@@ -8,6 +8,7 @@ from apps.orders.models import Order
 from apps.orders.tests.factories import OrderFactory
 from apps.payments.models import Payment
 from apps.tenancy.tests.factories import PlatformUserFactory
+from apps.tenancy.tests.helpers import tenant_client
 
 pytestmark = pytest.mark.django_db
 
@@ -191,8 +192,7 @@ class TestEntryGuards:
         Payment.objects.create(order=cod, method=Payment.Method.EFECTIVO, amount=cod.total, status=Payment.Status.PENDING)
         online = OrderFactory(merchant=merchant)
         Payment.objects.create(order=online, method=Payment.Method.ONLINE, amount=online.total, status=Payment.Status.PENDING)
-        client = APIClient()
-        client.credentials(HTTP_X_MERCHANT_SLUG=merchant.slug)
+        client = tenant_client(merchant)
         data = client.get("/api/v1/orders/").json()
         codes = {o["code"] for o in data}
         assert cod.code in codes
@@ -211,8 +211,7 @@ class TestEntryGuards:
         fake_gateway.payment["external_reference"] = str(order.pk)
         hook = APIClient()
         assert hook.post(f"/api/payments/webhook/{merchant.slug}/", {"type": "payment", "data": {"id": "99"}}, format="json").status_code == 200
-        client2 = APIClient()
-        client2.credentials(HTTP_X_MERCHANT_SLUG=merchant.slug)
+        client2 = tenant_client(merchant)
         assert order.code in {o["code"] for o in client2.get("/api/v1/orders/").json()}
         r2 = _transition(client, order, "PREPARACION")
         assert r2.status_code == 200

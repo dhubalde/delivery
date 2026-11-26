@@ -44,6 +44,11 @@ def _is_public_path(path):
         path.startswith("/api/public/")
         or path.startswith("/api/auth/")
         or path.startswith("/admin/")
+        # The anonymous checkout asks a storefront for its capabilities.
+        or path.startswith("/api/v1/merchant/public")
+        # Password recovery runs from the login screen, before any session.
+        or path.startswith("/api/v1/users/forgot-password")
+        or path.startswith("/api/v1/users/reset-confirm")
     )
 
 
@@ -90,8 +95,6 @@ def _must_change_password(payload):
 
 class TenantContextMiddleware(MiddlewareMixin):
     def process_request(self, request):
-        from django.conf import settings
-
         path = request.path or ""
         payload = _verified_jwt_payload(request)
         if payload is not None:
@@ -122,46 +125,33 @@ class TenantContextMiddleware(MiddlewareMixin):
             set_tenant_merchant_id(mid)
             request.tenant_merchant_id = mid
             return None
-        if getattr(settings, "AUTH_V2", False) and _is_tenant_api_path(path) and not _is_public_path(path):
+        # Every tenant API path needs a verified JWT. The old AUTH_V2 flag left
+        # this open by default: an unauthenticated caller could choose the
+        # company with ?merchant_slug=, X-Merchant-Slug or X-Merchant-Id and
+        # write into it. A Bearer that fails verification is no different: it
+        # must never downgrade to header-based tenant resolution.
+        if _is_tenant_api_path(path) and not _is_public_path(path):
             return JsonResponse(
                 {"error": {"code": "AUTH_REQUIRED", "message": "Valid JWT required."}},
                 status=401,
             )
-        # A Bearer token that failed verification must never silently downgrade
-        # to header-based tenant resolution: after token expiry the client would
-        # see another company's data instead of a refreshable 401.
-        if (
-            request.META.get("HTTP_AUTHORIZATION", "").startswith("Bearer ")
-            and _is_tenant_api_path(path)
-            and not _is_public_path(path)
-        ):
-            return JsonResponse(
-                {"error": {"code": "AUTH_REQUIRED", "message": "Valid JWT required."}},
-                status=401,
-            )
+        # No verified JWT reaches this point only on a public path. Their tenant
+        # comes from the URL, never from a client-supplied header.
         mid = None
-        header_mid = request.META.get("HTTP_X_MERCHANT_ID")
-        if header_mid:
-            try:
-                mid = int(header_mid)
-            except ValueError:
-                mid = None
-        if mid is None:
-            path = request.path or ""
-            if path.startswith("/api/public/"):
-                parts = path.strip("/").split("/")
-                if len(parts) >= 3:
-                    slug = parts[2]
-                    try:
-                        from apps.tenancy.models import Merchant
+        if path.startswith("/api/public/"):
+            parts = path.strip("/").split("/")
+            if len(parts) >= 3:
+                slug = parts[2]
+                try:
+                    from apps.tenancy.models import Merchant
 
-                        m = Merchant.all_objects.filter(slug=slug).first()
-                        if m is None:
-                            m = Merchant.objects.filter(slug=slug).first()
-                        if m:
-                            mid = m.pk
-                    except Exception:
-                        mid = None
+                    m = Merchant.all_objects.filter(slug=slug).first()
+                    if m is None:
+                        m = Merchant.objects.filter(slug=slug).first()
+                    if m:
+                        mid = m.pk
+                except Exception:
+                    mid = None
         set_tenant_merchant_id(mid)
         request.tenant_merchant_id = mid
 
