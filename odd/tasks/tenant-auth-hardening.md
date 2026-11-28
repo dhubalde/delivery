@@ -22,11 +22,11 @@ S7 — Panel tenant resolution never reads a client-supplied merchant identifier
 
 ## Tasks
 
-- T1 [S1,S2,S3,S4,S5,S7] Write the regression tests first and observe RED — route: inline.
-- T2 [S1,S2,S3,S5,S6] Middleware requires a verified JWT on tenant paths, with an explicit allowlist for the storefront capability and password recovery — route: inline.
-- T3 [S7] Panel helpers take the tenant only from the token (tenancy, catalog, orders, delivery, closing, notifications) — route: inline.
-- T4 [S1..S7] Migrate the legacy header-flow tests to authenticated clients — route: inline.
-- T5 Full backend suite green, frontend suite untouched, commit — route: inline.
+- T1 [S1,S2,S3,S4,S5,S7] Write the regression tests first and observe RED — route: inline. Done: `backend/apps/common/tests/test_tenant_auth_boundary.py`, measured RED 5 failed / 5 passed, then 4 failed after fixing an incomplete fixture.
+- T2 [S1,S2,S3,S5,S6] Middleware requires a verified JWT on tenant paths, with an explicit allowlist for the storefront capability and password recovery — route: inline. Done.
+- T3 [S7] Panel helpers take the tenant only from the token (tenancy, catalog, orders, delivery, closing, notifications) — route: inline. Done: single source `backend/apps/common/tenancy.py`.
+- T4 [S1..S7] Migrate the legacy header-flow tests to authenticated clients — route: inline. Done: `apps/tenancy/tests/helpers.py::tenant_client`.
+- T5 Full backend suite green, frontend suite untouched, commit — route: inline. Done: pytest `apps -q` 353 passed; vitest 76 passed; `npm run build` OK; commit `195f247` (20 files, 299 insertions / 217 deletions) on top of `2609ccd`.
 
 ## Log
 
@@ -37,3 +37,7 @@ L2 — Audit finding (2026-11-26): a throwaway pytest probe proved that `PATCH /
 L3 — Affected legacy tests identified: `test_auth.py` (2 tests encode the bypass as expected behaviour), `test_printing.py` (4), `test_online_payments.py` (2), `test_categories_api.py` (2), `test_public_order_manual_source.py` (1 helper), `test_cross_cutting.py` (1), `test_merchant_payment_config.py` (1).
 
 L4 — Design constraint: there is no `REST_FRAMEWORK` settings block, so DRF defaults to `SessionAuthentication` / `BasicAuthentication` and `AllowAny`. A Bearer JWT is therefore invisible to DRF permissions and only the custom `TenantContextMiddleware` understands it. The enforcement has to live in the middleware; adding `IsAuthenticated` to the views alone would reject every real panel request.
+
+L5 — Implementation (commit `195f247`, base `2609ccd`). Middleware now returns 401 on every tenant path without a verified JWT, unconditionally; allowlist is `/api/public/`, `/api/auth/`, `/admin/`, `/api/v1/merchant/public`, `/api/v1/users/forgot-password`, `/api/v1/users/reset-confirm`. The `AUTH_V2` setting was retired. All six duplicated helpers now delegate to `resolve_tenant_merchant_id` / `require_tenant_merchant_id` in `apps/common/tenancy.py`, which read only `request.tenant_merchant_id`. Legacy tests migrated to `tenant_client`, or inverted to assert 401.
+
+L6 — Out of scope, still open (pre-existing): `DEBUG` defaults to on (`DJANGO_DEBUG` default `"1"`), and `PublicMerchantView` does not filter `is_active` even though the other public views do. Not touched by this change; recorded as follow-ups.
