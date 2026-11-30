@@ -21,6 +21,10 @@
           <v-text-field v-model="email" label="Email *" type="email" density="compact" :error-messages="fieldErr('email')" class="mb-2" />
           <v-text-field v-model="phone" label="Nº teléfono *" density="compact" :error-messages="fieldErr('phone')" prefix="+54" class="mb-2" type="tel" />
           <v-text-field v-model="address" label="Dirección *" density="compact" :error-messages="fieldErr('address')" hint="Calle y altura. Ej: San Martín 1234" persistent-hint class="mb-2" />
+          <div class="d-flex ga-2 align-start mb-2">
+            <v-text-field v-model="city" label="Ciudad *" density="compact" :error-messages="fieldErr('city')" hint="Mejora la precisión del mapa" persistent-hint class="flex-grow-1" />
+            <v-text-field v-model="postalCode" label="Código postal" density="compact" style="max-width:150px" />
+          </div>
           <v-text-field v-model="password" label="Contraseña * (mín. 6)" :type="showPass ? 'text' : 'password'" :append-inner-icon="showPass ? 'mdi-eye-off' : 'mdi-eye'" density="compact" :error-messages="fieldErr('password')" class="mb-2" @click:append-inner="showPass = !showPass" />
           <v-alert v-if="errorMsg" type="error" variant="tonal" density="compact" class="mb-2">{{ errorMsg }}</v-alert>
           <v-btn type="submit" color="primary" block :loading="loading">Crear cuenta</v-btn>
@@ -54,6 +58,8 @@ const email = ref('')
 const phone = ref('')
 const name = ref('')
 const address = ref('')
+const city = ref('')
+const postalCode = ref('')
 const password = ref('')
 const loading = ref(false)
 const showPass = ref(false)
@@ -120,6 +126,10 @@ async function doRegister() {
     details.value.address = 'Incluí altura/número. Ej: San Martín 1234'
     bad = true
   }
+  if (!city.value.trim()) {
+    details.value.city = 'Requerido'
+    bad = true
+  }
   if (password.value.length < 6) {
     details.value.password = 'Mínimo 6 caracteres'
     bad = true
@@ -132,6 +142,8 @@ async function doRegister() {
       phone: parsed!.format('E.164'),
       name: name.value.trim(),
       address: address.value.trim(),
+      city: city.value.trim(),
+      postal_code: postalCode.value.trim(),
       password: password.value,
     })
     router.push(`/${slug.value}/account`)

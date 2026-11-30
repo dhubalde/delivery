@@ -11,6 +11,10 @@ type CustomerProfile = {
   phone: string
   name: string
   default_address: string
+  city: string
+  postal_code: string
+  address_lat: number | null
+  address_lng: number | null
   merchant_slug: string
   merchant_id: number
   merchant?: string
@@ -111,7 +115,7 @@ export const useCustomerStore = defineStore('customer', {
         this.clearMemory()
       }
     },
-    async register(slug: string, payload: { email: string; phone: string; name: string; address: string; password: string }): Promise<StoredCustomer> {
+    async register(slug: string, payload: { email: string; phone: string; name: string; address: string; city?: string; postal_code?: string; password: string }): Promise<StoredCustomer> {
       const { data } = await api.post(`/public/${slug}/customers/register`, payload)
       const access: string = data?.access || data?.tokens?.access || ''
       const refresh: string = data?.refresh || data?.tokens?.refresh || ''
@@ -151,6 +155,10 @@ export const useCustomerStore = defineStore('customer', {
           phone: data.phone,
           name: data.name,
           default_address: data.default_address ?? '',
+          city: data.city ?? '',
+          postal_code: data.postal_code ?? '',
+          address_lat: data.address_lat ?? null,
+          address_lng: data.address_lng ?? null,
           merchant_slug: data.merchant_slug || data.merchant || slug,
           merchant_id: data.merchant_id,
           merchant: data.merchant || data.merchant_slug,
@@ -162,7 +170,7 @@ export const useCustomerStore = defineStore('customer', {
         return null
       }
     },
-    async updateProfile(slug: string, payload: { name?: string; phone?: string; default_address?: string }): Promise<CustomerProfile | null> {
+    async updateProfile(slug: string, payload: { name?: string; phone?: string; default_address?: string; city?: string; postal_code?: string; address_lat?: number | null; address_lng?: number | null }): Promise<CustomerProfile | null> {
       this.hydrate(slug)
       if (!this.access) return null
       const { data } = await api.patch(`/public/${slug}/customers/me`, payload, {
@@ -174,6 +182,10 @@ export const useCustomerStore = defineStore('customer', {
         phone: data.phone,
         name: data.name,
         default_address: data.default_address ?? '',
+        city: data.city ?? '',
+        postal_code: data.postal_code ?? '',
+        address_lat: data.address_lat ?? null,
+        address_lng: data.address_lng ?? null,
         merchant_slug: data.merchant_slug || slug,
         merchant_id: data.merchant_id,
       }

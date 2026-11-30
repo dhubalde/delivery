@@ -12,6 +12,10 @@ class Customer(BaseModel):
     phone = models.CharField(max_length=40)
     name = models.CharField(max_length=120)
     default_address = models.CharField(max_length=255, blank=True, default="")
+    city = models.CharField(max_length=120, blank=True, default="")
+    postal_code = models.CharField(max_length=20, blank=True, default="")
+    address_lat = models.FloatField(null=True, blank=True)
+    address_lng = models.FloatField(null=True, blank=True)
     password_hash = models.CharField(max_length=128)
 
     class Meta:

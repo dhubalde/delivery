@@ -61,6 +61,8 @@ export interface MapAddress {
   lat: number
   lng: number
   display_name: string
+  city?: string
+  postal_code?: string
 }
 
 interface NominatimResult {
@@ -90,6 +92,8 @@ const results = ref<NominatimResult[]>([])
 const searching = ref(false)
 const searchError = ref('')
 const displayName = ref('')
+const geoCity = ref('')
+const geoPostalCode = ref('')
 const hasFix = ref(false)
 const resolving = ref(false)
 const reverseError = ref('')
@@ -147,6 +151,9 @@ async function reverseGeocode(): Promise<void> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = (await res.json()) as NominatimResult
     displayName.value = formatAddress(data)
+    const a = data.address || {}
+    geoCity.value = a.city || a.town || a.village || a.municipality || a.county || ''
+    geoPostalCode.value = a.postcode || ''
   } catch {
     reverseError.value = 'No se pudo obtener la dirección de ese punto. Probá de nuevo.'
   }
@@ -179,14 +186,45 @@ function shortLabel(r: NominatimResult): string {
 }
 
 function pickResult(r: NominatimResult): void {
+  applyResult(r)
+  results.value = []
+}
+
+/** Center the map on a geocoding result and remember its address parts. */
+function applyResult(r: NominatimResult): void {
+  if (!map) return
   const lat = Number(r.lat)
   const lng = Number(r.lon)
-  if (!map || Number.isNaN(lat) || Number.isNaN(lng)) return
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return
   map.setView([lat, lng], 16)
   marker?.setLatLng([lat, lng])
   displayName.value = formatAddress(r)
+  const a = r.address || {}
+  geoCity.value = a.city || a.town || a.village || a.municipality || a.county || ''
+  geoPostalCode.value = a.postcode || ''
   hasFix.value = true
-  results.value = []
+}
+
+/**
+ * No coordinates yet: center on what the user already typed instead of a fixed
+ * default, so the map is not showing an unrelated city on first open.
+ */
+async function centerOnHint(): Promise<boolean> {
+  const q = (props.addressHint || '').trim()
+  if (!q) return false
+  try {
+    const url =
+      `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1` +
+      `&limit=1&countrycodes=ar&accept-language=es&q=${encodeURIComponent(q)}`
+    const res = await fetch(url, { headers: { Accept: 'application/json' } })
+    if (!res.ok) return false
+    const data = (await res.json()) as NominatimResult[]
+    if (!data.length) return false
+    applyResult(data[0])
+    return true
+  } catch {
+    return false
+  }
 }
 
 function movePin(e: L.LeafletMouseEvent): void {
@@ -198,7 +236,13 @@ function confirm(): void {
   const { lat, lng } = currentLatLng()
   resolving.value = true
   try {
-    emit('confirm', { lat, lng, display_name: displayName.value || `${lat.toFixed(5)}, ${lng.toFixed(5)}` })
+    emit('confirm', {
+      lat,
+      lng,
+      display_name: displayName.value || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+      city: geoCity.value || undefined,
+      postal_code: geoPostalCode.value || undefined,
+    })
   } finally {
     resolving.value = false
   }
@@ -216,12 +260,20 @@ onMounted(() => {
   marker = L.marker([startLat, startLng], { draggable: true, icon: pinIcon() }).addTo(map)
   marker.on('dragend', scheduleReverse)
   map.on('click', movePin)
-  // Resolve the initial address so Confirm is enabled right away.
-  void reverseGeocode().then(() => {
-    hasFix.value = true
-  })
   // Fix tiles when the dialog animates open with a zero-size container.
   setTimeout(() => map?.invalidateSize(), 300)
+
+  if (props.lat != null && props.lng != null) {
+    // Known coordinates: resolve their address so Confirm is enabled right away.
+    void reverseGeocode().then(() => {
+      hasFix.value = true
+    })
+  } else if ((props.addressHint || '').trim()) {
+    // No coordinates yet: try the typed address; if it fails, stay unconfirmed.
+    void centerOnHint()
+  }
+  // No coordinates and no address hint: leave Confirm disabled until the user
+  // picks a point, instead of confirming a fixed default location.
 })
 
 onBeforeUnmount(() => {

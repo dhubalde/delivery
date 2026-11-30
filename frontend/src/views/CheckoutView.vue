@@ -10,6 +10,10 @@
         <v-text-field v-model="customerName" label="Apellido y nombre *" density="compact" :error-messages="customerNameErr" class="mb-2" />
         <v-text-field v-model="customerPhone" label="Nº teléfono *" density="compact" :error-messages="customerPhoneErr" prefix="+54" hint="Sin 0 ni 15. 10 dígitos. Ej: 342 4508000 (Santa Fe) o 11 1234-5678 (CABA)" persistent-hint class="mb-2" type="tel" />
         <v-text-field v-model="address" label="Dirección de entrega *" density="compact" :error-messages="addressErr" hint="Ej: San Martín 1234, dpto 2B si corresponde" persistent-hint class="mb-1" />
+        <div class="d-flex ga-2 align-start mb-1">
+          <v-text-field v-model="city" label="Ciudad *" density="compact" :error-messages="cityErr" hint="Mejora la precisión del mapa" persistent-hint class="flex-grow-1" />
+          <v-text-field v-model="postalCode" label="Código postal" density="compact" style="max-width:150px" />
+        </div>
         <div class="d-flex align-center ga-2 mb-2">
           <v-btn size="small" variant="tonal" prepend-icon="mdi-map-marker-check" @click="mapDialog = true">
             Confirmar en mapa
@@ -82,7 +86,7 @@
           <AddressMapPicker
             :lat="addressGeo?.lat ?? null"
             :lng="addressGeo?.lng ?? null"
-            :address-hint="address"
+            :address-hint="[address, city].filter(Boolean).join(', ')"
             @confirm="onMapConfirm"
             @cancel="mapDialog = false"
           />
@@ -127,6 +131,8 @@ const paymentLink = ref('')
 const customerName = ref('')
 const customerPhone = ref('')
 const address = ref('')
+const city = ref('')
+const postalCode = ref('')
 const mapDialog = ref(false)
 const addressGeo = ref<MapAddress | null>(null)
 const addressConfirmed = computed(() => addressGeo.value !== null)
@@ -148,6 +154,9 @@ function onMapConfirm(value: MapAddress): void {
   address.value = value.display_name
   addressGeo.value = value
   addressErr.value = ''
+  if (value.city && !city.value.trim()) city.value = value.city
+  if (value.postal_code && !postalCode.value.trim()) postalCode.value = value.postal_code
+  cityErr.value = ''
   try {
     localStorage.setItem(geoKey(slug.value), JSON.stringify(value))
   } catch {
@@ -166,6 +175,7 @@ const ok = ref(false)
 const customerNameErr = ref('')
 const customerPhoneErr = ref('')
 const addressErr = ref('')
+const cityErr = ref('')
 const cardNumberErr = ref('')
 const cardExpiryErr = ref('')
 const cardCvvErr = ref('')
@@ -182,6 +192,19 @@ function prefillFromProfile() {
     }
   }
   if (!address.value && p.default_address) address.value = p.default_address
+  if (!city.value && p.city) city.value = p.city
+  if (!postalCode.value && p.postal_code) postalCode.value = p.postal_code
+  // The saved default point (Mi cuenta) seeds the map when nothing was pinned
+  // for this store in this browser yet.
+  if (!addressGeo.value && typeof p.address_lat === 'number' && typeof p.address_lng === 'number') {
+    addressGeo.value = {
+      lat: p.address_lat,
+      lng: p.address_lng,
+      display_name: address.value || p.default_address || '',
+      city: p.city || undefined,
+      postal_code: p.postal_code || undefined,
+    }
+  }
 }
 watch(
   slug,
@@ -243,7 +266,7 @@ function validatePhone(): string {
 async function submit(){
   if (loading.value) return
   inlineError.value=null; fieldErrs.value={}
-  customerNameErr.value=''; customerPhoneErr.value=''; addressErr.value=''
+  customerNameErr.value=''; customerPhoneErr.value=''; addressErr.value=''; cityErr.value=''
   cardNumberErr.value=''; cardExpiryErr.value=''; cardCvvErr.value=''
   let hasErr=false
   if(!customerName.value.trim()){ customerNameErr.value='Requerido'; hasErr=true }
@@ -251,6 +274,7 @@ async function submit(){
   if (phoneErr) { customerPhoneErr.value = phoneErr; hasErr = true }
   if(!address.value.trim()){ addressErr.value='Requerido'; hasErr=true }
   else if(!/\d/.test(address.value)){ addressErr.value='Incluí altura/número. Ej: San Martín 1234'; hasErr=true }
+  if(fulfillment.value === 'DELIVERY' && !city.value.trim()){ cityErr.value='Requerido'; hasErr=true }
   if(hasTarjeta.value){
     if(!cardNumber.value.trim()){ cardNumberErr.value='Requerido'; hasErr=true }
     else {
@@ -280,7 +304,7 @@ async function submit(){
     const currentSlug = slug.value
     const _parsed = parsePhoneNumberFromString(customerPhone.value, 'AR')
     const _e164 = _parsed && _parsed.isValid() ? _parsed.format('E.164') : customerPhone.value.trim()
-    const body:any = { items: cart.items.map(i=>({ product_id:i.product.id, quantity:i.qty, flavor_ids:i.flavorIds })), payments: payments.value.map(p=>({ method:p.method, amount:String(p.amount) })), fulfillment: fulfillment.value, customer_name: customerName.value.trim(), customer_phone: _e164, address: address.value.trim() }
+    const body:any = { items: cart.items.map(i=>({ product_id:i.product.id, quantity:i.qty, flavor_ids:i.flavorIds })), payments: payments.value.map(p=>({ method:p.method, amount:String(p.amount) })), fulfillment: fulfillment.value, customer_name: customerName.value.trim(), customer_phone: _e164, address: address.value.trim(), city: city.value.trim(), postal_code: postalCode.value.trim() }
     if (isManual.value) body.source = isManualBodySource(true)
     // Extra geo fields are ignored gracefully by the public order endpoint
     // (it only reads known keys), and persist for future backend support.

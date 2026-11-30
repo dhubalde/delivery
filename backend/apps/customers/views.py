@@ -52,6 +52,16 @@ def _validate_address(value):
     return re.search(r"\d", text) is not None
 
 
+def _as_float(value):
+    """Map coordinates are optional: accept numbers, ignore anything else."""
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _customer_payload(customer, merchant):
     return {
         "id": customer.pk,
@@ -59,6 +69,10 @@ def _customer_payload(customer, merchant):
         "phone": customer.phone,
         "name": customer.name,
         "default_address": customer.default_address,
+        "city": customer.city,
+        "postal_code": customer.postal_code,
+        "address_lat": customer.address_lat,
+        "address_lng": customer.address_lng,
         "merchant_slug": merchant.slug,
         "merchant_id": merchant.pk,
     }
@@ -76,6 +90,8 @@ class CustomerRegisterView(APIView):
         phone = (data.get("phone") or "").strip()
         name = (data.get("name") or "").strip()
         address = (data.get("default_address") or data.get("address") or "").strip()
+        city = (data.get("city") or "").strip()
+        postal_code = (data.get("postal_code") or "").strip()
         password = data.get("password") or ""
         if not email or not phone or not name or not password or not address:
             return Response({"error": {"code": "VALIDATION_ERROR", "message": "email, phone, name, address, password required"}}, status=400)
@@ -89,7 +105,7 @@ class CustomerRegisterView(APIView):
             return Response({"error": {"code": "CONFLICT", "message": "Email already registered for this merchant"}}, status=409)
         if Customer.objects.filter(merchant=merchant, phone=phone).exists():
             return Response({"error": {"code": "CONFLICT", "message": "Phone already registered for this merchant"}}, status=409)
-        customer = Customer(merchant=merchant, email=email, phone=phone, name=name, default_address=address)
+        customer = Customer(merchant=merchant, email=email, phone=phone, name=name, default_address=address, city=city, postal_code=postal_code, address_lat=_as_float(data.get("address_lat")), address_lng=_as_float(data.get("address_lng")))
         customer.set_password(password)
         customer.save()
         tokens = get_tokens_for_customer(customer)
@@ -203,5 +219,13 @@ class CustomerMeView(APIView):
             if not _validate_address(address):
                 return Response({"error": {"code": "VALIDATION_ERROR", "message": "address must include street number"}}, status=400)
             customer.default_address = address
+        if "city" in data:
+            customer.city = (data.get("city") or "").strip()
+        if "postal_code" in data:
+            customer.postal_code = (data.get("postal_code") or "").strip()
+        if "address_lat" in data:
+            customer.address_lat = _as_float(data.get("address_lat"))
+        if "address_lng" in data:
+            customer.address_lng = _as_float(data.get("address_lng"))
         customer.save()
         return Response(_customer_payload(customer, merchant), status=200)

@@ -59,6 +59,7 @@ async function fillBasics(wrapper: ReturnType<typeof mount>) {
   await inputs[0].setValue('Ana Pérez')
   await inputs[1].setValue('3424508000')
   await inputs[2].setValue('San Martín 1234')
+  await inputs[3].setValue('Rosario')
 }
 
 async function clickSubmit(wrapper: ReturnType<typeof mount>) {
