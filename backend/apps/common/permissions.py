@@ -71,3 +71,17 @@ class HasAssignedCompany(permissions.BasePermission):
         if profile.merchant_id is not None:
             assigned.add(profile.merchant_id)
         return merchant_id in assigned
+
+
+class IsAuthenticatedByMiddleware(permissions.BasePermission):
+    """Deny-by-default permission for the DRF layer.
+
+    Authentication lives in TenantContextMiddleware: it verifies the Bearer JWT
+    and marks the request. This checks that mark instead of ``request.user``,
+    which only the views that opt into ``JWTAuthentication`` populate.
+    """
+
+    message = "Authentication required."
+
+    def has_permission(self, request, view):
+        return bool(getattr(request, "auth_verified", False))

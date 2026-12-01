@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.utils import timezone
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -81,3 +82,5 @@ def _register_session(user, access_token):
 
 class WorkZoneTokenView(TokenObtainPairView):
     serializer_class = WorkZoneTokenSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth-login"

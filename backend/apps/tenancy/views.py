@@ -6,6 +6,7 @@ from django.views.decorators.csrf import csrf_exempt
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.exceptions import APIException, NotFound, ValidationError
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -835,6 +836,8 @@ class MasterResetRequestView(APIView):
 class ForgotPasswordRequestView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes: list = []  # no auth, no CSRF via SessionAuthentication
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth-password-reset"
 
     def post(self, request):
         from django.contrib.auth.models import User
@@ -864,6 +867,8 @@ class ForgotPasswordRequestView(APIView):
 class ResetConfirmView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes: list = []  # public, no CSRF
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth-password-reset"
 
     def post(self, request):
         import hashlib

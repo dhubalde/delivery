@@ -124,6 +124,7 @@ class TenantContextMiddleware(MiddlewareMixin):
             mid = _decode_jwt_merchant_id(request)
             set_tenant_merchant_id(mid)
             request.tenant_merchant_id = mid
+            request.auth_verified = True
             return None
         # Every tenant API path needs a verified JWT. The old AUTH_V2 flag left
         # this open by default: an unauthenticated caller could choose the
@@ -154,6 +155,7 @@ class TenantContextMiddleware(MiddlewareMixin):
                     mid = None
         set_tenant_merchant_id(mid)
         request.tenant_merchant_id = mid
+        request.auth_verified = False
 
     def process_response(self, request, response):
         set_tenant_merchant_id(None)

@@ -135,6 +135,30 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": False,
 }
 
+# API defaults. Permissions are deny-by-default at the DRF layer: a view that
+# forgets `permission_classes` must still present a verified JWT (the tenant
+# middleware marks the request), instead of silently falling back to AllowAny.
+# Public endpoints keep declaring AllowAny explicitly, so this only closes the
+# "a new view is public by accident" hole.
+#
+# Throttles use Django's default LocMemCache: correct per process. Running more
+# than one worker needs a shared cache (for example Redis) so counters are shared.
+REST_FRAMEWORK = {
+    "DEFAULT_PERMISSION_CLASSES": [
+        "apps.common.permissions.IsAuthenticatedByMiddleware",
+    ],
+    # One trusted proxy terminates TLS in front of the app. Without NUM_PROXIES,
+    # DRF trusts the raw, client-supplied X-Forwarded-For and a rotating header
+    # resets the throttle bucket. Override DJANGO_NUM_PROXIES if the edge
+    # topology changes.
+    "NUM_PROXIES": int(os.environ.get("DJANGO_NUM_PROXIES", "1")),
+    "DEFAULT_THROTTLE_RATES": {
+        "auth-login": os.environ.get("THROTTLE_AUTH_LOGIN", "10/min"),
+        "auth-register": os.environ.get("THROTTLE_AUTH_REGISTER", "5/min"),
+        "auth-password-reset": os.environ.get("THROTTLE_AUTH_PASSWORD_RESET", "5/min"),
+    },
+}
+
 # Production hardening. The platform terminates TLS and forwards the original
 # scheme in X-Forwarded-Proto.
 if not DEBUG:

@@ -2,6 +2,7 @@ from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.customers.auth import CustomerJWTAuthentication, get_tokens_for_customer
@@ -81,6 +82,8 @@ def _customer_payload(customer, merchant):
 class CustomerRegisterView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes: list = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth-register"
 
     def post(self, request, slug):
         _check_customer_auth_gate()
@@ -123,6 +126,8 @@ class CustomerRegisterView(APIView):
 class CustomerLoginView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes: list = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth-login"
 
     def post(self, request, slug):
         _check_customer_auth_gate()
