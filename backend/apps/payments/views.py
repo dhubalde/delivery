@@ -72,7 +72,10 @@ class OrderPaymentLinkView(BaseCheckoutView):
     def post(self, request, pk):
         order = get_object_or_404(Order.objects.select_related("merchant"), pk=pk)
         profile = getattr(request.user, "platform_profile", None)
-        if profile is not None and profile.role != "ADMIN" and profile.merchant_id != order.merchant_id:
+        # Tenant identity is merchant_id, not role: a tenant ADMIN (role
+        # "ADMIN", merchant A) must not act on another merchant's order. Only
+        # platform staff (profile with merchant=None) are cross-merchant.
+        if profile is not None and not profile.is_platform and profile.merchant_id != order.merchant_id:
             return Response({"error": {"code": "TENANT_MISMATCH", "message": "Order belongs to another merchant."}}, status=403)
         return self._create(request, order)
 
@@ -143,7 +146,9 @@ class PaymentConfirmTransferView(APIView):
         order: Order = payment.order
         profile = getattr(request.user, "platform_profile", None)
         if profile is not None:
-            if profile.role != "ADMIN" and profile.merchant_id != order.merchant_id:
+            # See OrderPaymentLinkView: merchant_id (None = platform) decides
+            # cross-merchant access, never the role alone.
+            if not profile.is_platform and profile.merchant_id != order.merchant_id:
                 return Response(
                     {"error": {"code": "TENANT_MISMATCH", "message": "Payment belongs to another merchant."}},
                     status=403,
