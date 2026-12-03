@@ -17,8 +17,11 @@ Test runner: `pytest` from `backend/`, via `../.venv/Scripts/python.exe -m pytes
   category patch, transfer confirmation, order payment link.
 - **S3.** The attacker in the matrix is the tenant's most privileged role
   (`ADMIN`): if ADMIN of A cannot cross, no lesser role of A can either.
-  Platform staff (profile with `merchant=None`) remain cross-merchant by
-  design and are out of scope.
+  Platform staff (profile with `merchant=None`) are out of scope and, in fact,
+  unreachable here: `TenantContextMiddleware` rejects a `merchant_id=None`
+  token on any tenant path with 403 `MASTER_TENANT_FORBIDDEN`
+  (`apps/common/middleware.py:103-111`). The `not profile.is_platform` bypass
+  in the payment views is therefore unreachable defense-in-depth.
 - **S4.** Payment endpoints decide cross-merchant access by the tenant
   identity (`merchant_id`; `None` = platform master), not by the role string.
   A tenant `ADMIN` (role "ADMIN", merchant A) must not confirm or link
@@ -28,8 +31,10 @@ Test runner: `pytest` from `backend/`, via `../.venv/Scripts/python.exe -m pytes
 
 - **T1** (S1, S2, S3) matrix test file — done
 - **T2** (S4) fix the payment authorization leak — done
-- **T3** (S1–S4) matrix RED→GREEN + full suite — done; independent verifier
-  **unavailable** (runtime free-usage limit), parent self-review performed
+- **T3** (S1–S4) matrix RED→GREEN + full suite + independent verifier — done
+  (verifier: no blockers, all specs MET)
+- **T4** (S1, S2, S4) verifier-returned controls: positive read set + refused
+  write side effects + over-restriction guard — done
 
 Risk: high (security item 2 — authorization/permissions; payment mutation).
 
@@ -55,12 +60,17 @@ Risk: high (security item 2 — authorization/permissions; payment mutation).
   non-ADMIN flows unchanged; `test_transfer_confirm.py` still green.
 - **L4** GREEN evidence: matrix **18 passed**; `apps/payments` **47 passed**;
   full suite **393 passed**, `manage.py check` clean.
-- **L5** Independent verification could not run: the verifier subagent returned
-  "Free usage limit reached" (a runtime/plan limit, not a code failure). No PASS
-  was invented. Parent self-review: `OrderTransitionView` uses the same
-  `role != "ADMIN"` string but its queryset is already tenant-filtered (404
-  before the check, pinned by `test_order_transition_is_blocked`); the two
-  payment views now gate on `not profile.is_platform and
-  profile.merchant_id != order.merchant_id`; same-merchant ADMIN and
-  non-ADMIN flows unchanged. Re-run an independent verifier when the limit
-  resets.
+- **L5** First independent-verifier attempt failed with "Free usage limit
+  reached" (runtime/plan limit). No PASS was invented; a parent self-review was
+  recorded. Re-run succeeded later (see L6).
+- **L6** Independent verifier (second attempt) reviewed `f86bbf6`: **no
+  blockers**, S1–S4 all MET. It reproduced the baseline (revert views → matrix
+  2 failed, `confirm-transfer` = 200 CONFIRMED) and confirmed the 404s are
+  tenant scoping, not dead routes (all own-object reads = 200). It flagged
+  (non-blocking): the payment-link matrix case asserted only the status, so I
+  added `test_tenant_matrix_controls.py` (4 tests: S1 positive control,
+  confirm-transfer 403 + B payment PENDING, payment-link 403 + no Payment row,
+  same-merchant link still passes the gate). It also corrected the
+  platform-master wording: the middleware blocks `merchant_id=None` on tenant
+  paths, so the views' `is_platform` bypass is unreachable defense-in-depth
+  (S3 updated). Full evidence: matrix 18 + controls 4 + payments 47 = 69 passed.
