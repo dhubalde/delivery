@@ -1,7 +1,7 @@
 <template>
   <v-container>
     <div class="mb-1">
-      <h2 class="text-h6" style="font-family:Comfortaa">Empresa / Merchant</h2>
+      <h2 class="text-h6" style="font-family:Quicksand">Empresa / Merchant</h2>
       <div class="text-caption text-medium-emphasis">Identidad y logo multi-tenant</div>
     </div>
     <v-skeleton-loader v-if="loading" type="card" />
@@ -12,7 +12,7 @@
           <div class="d-flex align-center ga-4 mb-4 flex-wrap">
             <AppLogo :size="180" :force-default="false" />
             <div>
-              <div class="text-h6" style="font-family:Comfortaa">{{ merchant?.name }}</div>
+              <div class="text-h6" style="font-family:Quicksand">{{ merchant?.name }}</div>
               <div class="text-caption text-medium-emphasis">slug: {{ merchant?.slug }} · vertical: {{ merchant?.vertical }}</div>
               <div class="text-caption">Logo actual: {{ merchant?.logo || merchant?.logo_url || 'default Work Zone' }}</div>
             </div>

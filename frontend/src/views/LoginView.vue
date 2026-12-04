@@ -5,7 +5,7 @@
         <v-card elevation="6" rounded="xl" class="overflow-hidden">
           <div class="login-header pa-6 text-center">
             <v-icon size="40" color="white">mdi-storefront</v-icon>
-            <h1 class="text-h5 font-weight-bold mt-2" style="font-family: Comfortaa, sans-serif; color: white">Work Zone</h1>
+            <h1 class="text-h5 font-weight-bold mt-2" style="font-family: Quicksand, sans-serif; color: white">Work Zone</h1>
             <p class="text-body-2 mt-1" style="color: rgba(255,255,255,0.9)">Panel de administración</p>
           </div>
 

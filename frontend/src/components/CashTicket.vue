@@ -1,7 +1,7 @@
 <template>
   <div class="ticket">
     <div class="ticket-header">
-      <h3 style="font-family:Comfortaa">ICE ZONE — Cierre de caja</h3>
+      <h3 style="font-family:Quicksand">ICE ZONE — Cierre de caja</h3>
       <div class="text-caption text-medium-emphasis">{{ ticket.business_date }} — {{ ticket.merchant_slug }}</div>
       <div class="text-caption">Cajero: {{ ticket.cashier_name }} (#{{ ticket.cashier_id }})</div>
       <div v-if="ticket.closed_at" class="text-caption">Cierre: {{ ticket.closed_at }}</div>

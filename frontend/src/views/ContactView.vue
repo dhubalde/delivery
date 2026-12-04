@@ -1,6 +1,6 @@
 <template>
   <v-container max-width="900">
-    <h2 class="mb-2" style="font-family: Comfortaa">Contacto</h2>
+    <h2 class="mb-2" style="font-family: Quicksand">Contacto</h2>
     <p class="text-body-2 text-medium-emphasis mb-4">
       ¿Necesitas ayuda? Dejanos tu mensaje — futuro bot/formulario en caso de
       error.

@@ -5,7 +5,7 @@
         <v-card elevation="6" rounded="xl" class="overflow-hidden">
           <div class="login-header pa-6 text-center">
             <v-icon size="40" color="white">mdi-lock-reset</v-icon>
-            <h1 class="text-h5 font-weight-bold mt-2" style="font-family: Comfortaa, sans-serif; color: white">Recuperar contraseña</h1>
+            <h1 class="text-h5 font-weight-bold mt-2" style="font-family: Quicksand, sans-serif; color: white">Recuperar contraseña</h1>
             <p class="text-body-2 mt-1" style="color: rgba(255,255,255,0.9)">Ingresá tu usuario para generar un token (20 min, un solo uso)</p>
           </div>
 

@@ -1,7 +1,7 @@
 <template>
   <v-container>
     <div class="mb-1">
-      <h2 class="text-h6" style="font-family:Comfortaa">Horarios</h2>
+      <h2 class="text-h6" style="font-family:Quicksand">Horarios</h2>
       <div class="text-caption text-medium-emphasis">Apertura semanal y fechas especiales</div>
     </div>
     <v-alert v-if="!isAdmin" type="warning" class="mb-4">Solo ADMIN puede editar horarios</v-alert>
@@ -29,7 +29,7 @@
       </v-row>
       <v-divider class="my-6" />
       <div class="mb-1 mt-2">
-        <h3 class="text-subtitle-1" style="font-family:Comfortaa">Fechas especiales</h3>
+        <h3 class="text-subtitle-1" style="font-family:Quicksand">Fechas especiales</h3>
         <div class="text-caption text-medium-emphasis">Feriados y cierres puntuales</div>
       </div>
       <v-alert v-if="sdError && forbidSd" type="error">403 — Permiso denegado</v-alert>

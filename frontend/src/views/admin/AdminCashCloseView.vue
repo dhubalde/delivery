@@ -1,7 +1,7 @@
 <template>
   <v-container>
     <div class="mb-1">
-      <h2 class="text-h6" style="font-family:Comfortaa">Cierre de caja</h2>
+      <h2 class="text-h6" style="font-family:Quicksand">Cierre de caja</h2>
       <div class="text-caption text-medium-emphasis">Totales del día y ticket inmutable</div>
     </div>
     <v-alert v-if="errStatus===403" type="error" class="mb-4">403 — No autorizado para cerrar caja</v-alert>

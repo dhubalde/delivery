@@ -44,7 +44,7 @@ export const statusColors = {
 const denseControl = { density: 'compact', hideDetails: 'auto' } as const
 
 export const componentDefaults = {
-  VBtn: { style: 'font-family: Comfortaa, sans-serif', density: 'compact' },
+  VBtn: { style: 'font-family: Quicksand, sans-serif', density: 'compact' },
   VTextField: denseControl,
   VTextarea: denseControl,
   VSelect: denseControl,
@@ -57,4 +57,4 @@ export const componentDefaults = {
 } as const
 
 /** Font used by page and dialog titles. */
-export const titleFont = 'Comfortaa, sans-serif'
+export const titleFont = 'Quicksand, sans-serif'

@@ -1,7 +1,7 @@
 <template>
   <v-container>
     <div class="mb-1">
-      <h2 class="text-h6" style="font-family:Comfortaa">Delivery</h2>
+      <h2 class="text-h6" style="font-family:Quicksand">Delivery</h2>
       <div class="text-caption text-medium-emphasis">Modo, cobro y zonas de reparto</div>
     </div>
     <v-alert v-if="!isAdmin" type="warning" class="mb-4">Solo ADMIN puede editar delivery</v-alert>
@@ -26,7 +26,7 @@
       </v-card>
       <div class="d-flex align-center justify-space-between mb-1 flex-wrap ga-2">
         <div>
-          <h3 class="text-subtitle-1" style="font-family:Comfortaa">Zonas</h3>
+          <h3 class="text-subtitle-1" style="font-family:Quicksand">Zonas</h3>
           <div class="text-caption text-medium-emphasis">Tarifas por zona</div>
         </div>
         <v-btn color="primary" density="compact" prepend-icon="mdi-plus" :disabled="!isAdmin" @click="openCreate">Nueva zona</v-btn>

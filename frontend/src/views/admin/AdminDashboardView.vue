@@ -1,7 +1,7 @@
 <template>
   <v-container>
     <div class="mb-1">
-      <h2 class="text-h6" style="font-family: Comfortaa">Dashboard — Reportes</h2>
+      <h2 class="text-h6" style="font-family: Quicksand">Dashboard — Reportes</h2>
       <div class="text-caption text-medium-emphasis">Ventas, pedidos y conversión del período</div>
     </div>
     <v-row class="mb-3" align="stretch">

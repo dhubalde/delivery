@@ -2,8 +2,8 @@
   <div class="app-logo" :style="{ width: size + 'px', height: (size * 0.22) + 'px' }" :class="variant">
     <img v-if="merchantLogo" :src="merchantLogo" :alt="alt" :width="size" :height="Math.round(size*0.22)" style="object-fit:contain;max-width:100%;" />
     <svg v-else xmlns="http://www.w3.org/2000/svg" :viewBox="`0 0 ${withText ? 200 : 44} 44`" :width="withText ? size : Math.round(size*0.22)" :height="Math.round(size*0.22)" role="img" :aria-label="alt">
-      <text x="22" y="22" text-anchor="middle" dominant-baseline="central" font-family="Comfortaa, sans-serif" font-size="26" font-weight="700" :fill="graphiteColor">W</text>
-      <text v-if="withText" x="46" y="27.5" font-family="Comfortaa, sans-serif" font-size="18.5" font-weight="700" letter-spacing="0.04em">
+      <text x="22" y="22" text-anchor="middle" dominant-baseline="central" font-family="Quicksand, sans-serif" font-size="26" font-weight="700" :fill="graphiteColor">W</text>
+      <text v-if="withText" x="46" y="27.5" font-family="Quicksand, sans-serif" font-size="18.5" font-weight="700" letter-spacing="0.04em">
         <tspan :fill="graphiteColor">WORK</tspan><tspan :fill="graphiteColor" dx="6">ZONE</tspan>
       </text>
     </svg>

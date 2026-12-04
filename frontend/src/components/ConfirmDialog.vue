@@ -1,7 +1,7 @@
 <template>
   <v-dialog :model-value="modelValue" max-width="440" @update:model-value="v=>emit('update:modelValue',v)">
     <v-card rounded="lg">
-      <v-card-title class="d-flex align-center ga-2" style="font-family:Comfortaa">
+      <v-card-title class="d-flex align-center ga-2" style="font-family:Quicksand">
         <v-icon :icon="icon" :color="confirmColor" />
         {{ title }}
       </v-card-title>

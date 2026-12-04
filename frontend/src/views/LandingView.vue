@@ -41,7 +41,7 @@ import { brandColors } from '@/design'
   max-width: 420px;
 }
 .landing-brand {
-  font-family: Comfortaa, sans-serif;
+  font-family: Quicksand, sans-serif;
   font-size: 28px;
   font-weight: 700;
   letter-spacing: 0.04em;

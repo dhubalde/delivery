@@ -1,4 +1,4 @@
 <template><router-view /></template>
 <style>
-html { font-family: 'Comfortaa', sans-serif; }
+html { font-family: 'Quicksand', sans-serif; }
 </style>
