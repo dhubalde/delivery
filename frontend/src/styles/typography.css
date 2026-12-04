@@ -1,0 +1,32 @@
+/*
+ * Global typography override.
+ *
+ * Vuetify's compiled stylesheet hardcodes `font-family: "Roboto"` on `html`
+ * and on every typography utility (`.text-h1` … `.text-overline`, including
+ * the responsive `.text-{sm,md,lg,xl,xxl}-*` variants). Those rules are
+ * bundled *after* App.vue, so a plain `html { font-family }` loses the
+ * cascade and the app renders in Roboto.
+ *
+ * `:root` (specificity 0,1,0) beats Vuetify's `html` (0,0,1), and
+ * `:root [class…]` (0,2,0) beats the `.text-*` utilities (0,1,0), so this
+ * wins regardless of bundle order.
+ */
+
+:root {
+  font-family: 'Quicksand', sans-serif;
+}
+
+body {
+  font-family: 'Quicksand', sans-serif;
+}
+
+/* Vuetify typography utilities are applied by name on components and content. */
+:root [class^='text-'],
+:root [class*=' text-'] {
+  font-family: 'Quicksand', sans-serif;
+}
+
+/* The badge chunk is lazy-loaded, so use higher specificity instead of order. */
+:root .v-badge__badge {
+  font-family: 'Quicksand', sans-serif;
+}
