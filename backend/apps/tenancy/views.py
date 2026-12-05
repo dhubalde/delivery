@@ -1,5 +1,7 @@
 import datetime
+from urllib.parse import urlparse
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
@@ -262,6 +264,43 @@ class MerchantDetailView(APIView):
         return self.patch(request)
 
 
+MERCHANT_LOGO_MAX_BYTES = 5 * 1024 * 1024
+
+
+def _clean_logo_file(upload):
+    """Validate an uploaded logo with the same rules as ``MerchantSerializer.logo``.
+
+    Django's ``ImageField`` opens the bytes with Pillow and rejects anything that
+    is not a real image. Without this check an SVG/HTML payload could be stored
+    and then served from ``/media/merchant_logos/`` as ``image/svg+xml``, which
+    is stored XSS on the app's own origin.
+    """
+    if upload.size > MERCHANT_LOGO_MAX_BYTES:
+        limit_mb = MERCHANT_LOGO_MAX_BYTES // (1024 * 1024)
+        raise ValidationError({"logo": f"Logo file must be at most {limit_mb} MB."})
+    field = MerchantSerializer().fields["logo"]
+    try:
+        validated = field.run_validation(upload)
+    except DjangoValidationError as exc:
+        raise ValidationError({"logo": exc.messages})
+    except ValidationError as exc:
+        raise ValidationError({"logo": exc.detail})
+    validated.seek(0)
+    return validated
+
+
+def _clean_logo_url(raw_url):
+    """Validate a logo URL and restrict it to http(s) (never ``javascript:``/``data:``)."""
+    field = MerchantSerializer().fields["logo_url"]
+    try:
+        url = field.run_validation(raw_url)
+    except ValidationError as exc:
+        raise ValidationError({"logo_url": exc.detail})
+    if url and urlparse(url).scheme not in ("http", "https"):
+        raise ValidationError({"logo_url": "Only http(s) logo URLs are allowed."})
+    return url
+
+
 class MerchantLogoUploadView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -273,8 +312,9 @@ class MerchantLogoUploadView(APIView):
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         f = request.FILES.get("logo") or request.FILES.get("file")
         if not f:
-            url = request.data.get("logo_url")
-            if url:
+            raw_url = request.data.get("logo_url")
+            if raw_url:
+                url = _clean_logo_url(raw_url)
                 m.logo_url = url
                 if m.logo:
                     m.logo.delete(save=False)
@@ -282,7 +322,7 @@ class MerchantLogoUploadView(APIView):
                 m.save(update_fields=["logo_url", "logo", "updated_at"])
                 return Response(MerchantSerializer(m, context={"request": request}).data)
             raise ValidationError({"logo": "logo file or logo_url required."})
-        m.logo = f
+        m.logo = _clean_logo_file(f)
         m.logo_url = ""
         m.save(update_fields=["logo", "logo_url", "updated_at"])
         return Response(MerchantSerializer(m, context={"request": request}).data)
