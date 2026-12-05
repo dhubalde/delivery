@@ -45,5 +45,18 @@ export const useAuthStore = defineStore('auth', {
       localStorage.removeItem('refresh')
       localStorage.removeItem('user')
     },
+    async logout() {
+      // Revoke server-side first (best effort), then drop local state. Master
+      // sessions must use /master/logout/: the backend forbids a master token
+      // on tenant /v1/ routes and the client omits its Authorization there.
+      try {
+        const { api } = await import('@/api/client')
+        const path = this.merchantId === null ? '/master/logout/' : '/v1/users/logout/'
+        await api.post(path)
+      } catch {
+        // Local logout must still happen if the server call fails.
+      }
+      this.clear()
+    },
   },
 })

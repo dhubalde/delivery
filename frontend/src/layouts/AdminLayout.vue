@@ -85,8 +85,8 @@ const showReportsDialog = ref(false)
 const reportKey = ref('')
 const reportError = ref('')
 const showPassword = ref(false)
-function logout() {
-  auth.clear()
+async function logout() {
+  await auth.logout()
   router.push('/login')
 }
 function submitReportsKey() {

@@ -317,6 +317,9 @@ class SessionRecord(models.Model):
         "auth.User", on_delete=models.CASCADE, related_name="session_records"
     )
     jti = models.CharField(max_length=64, unique=True)
+    # Current refresh-token jti for this login. Refresh tokens are bound to the
+    # session so revoking a session also kills its refresh token.
+    refresh_jti = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     revoked_at = models.DateTimeField(null=True, blank=True)
 

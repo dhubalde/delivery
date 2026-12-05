@@ -54,6 +54,8 @@ def _is_public_path(path):
 
 PASSWORD_CHANGE_PATHS = (
     "/api/v1/users/change-password/",
+    "/api/v1/users/logout/",
+    "/api/master/logout/",
     "/api/v1/users/reset-confirm/",
     "/api/auth/token/",
     "/api/auth/token/refresh/",

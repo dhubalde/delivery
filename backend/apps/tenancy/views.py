@@ -1004,3 +1004,27 @@ class MasterSessionRevokeView(APIView):
             detail={"username": username, "revoked": revoked},
         )
         return Response({"revoked": revoked})
+
+
+class LogoutView(APIView):
+    """Revoke the caller's current session (access + refresh)."""
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        from django.utils import timezone
+
+        from apps.tenancy.models import SessionRecord
+
+        token = getattr(request, "auth", None)
+        jti = token.get("jti") if token is not None and hasattr(token, "get") else None
+        if not jti:
+            return Response(
+                {"error": {"code": "NO_SESSION", "message": "No active session token."}},
+                status=400,
+            )
+        revoked = SessionRecord.objects.filter(
+            user=request.user, jti=jti, revoked_at__isnull=True
+        ).update(revoked_at=timezone.now())
+        return Response({"revoked": revoked})

@@ -147,8 +147,8 @@ function goPanel() {
   router.push('/panel/categories')
 }
 
-function logout() {
-  auth.clear()
+async function logout() {
+  await auth.logout()
 }
 </script>
 
