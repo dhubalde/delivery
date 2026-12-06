@@ -33,6 +33,7 @@
                 variant="outlined"
                 density="comfortable"
                 autocomplete="username"
+                class="mb-3"
                 @update:model-value="usernameError = ''"
               />
               <v-text-field
@@ -46,6 +47,7 @@
                 variant="outlined"
                 density="comfortable"
                 autocomplete="current-password"
+                class="mb-4"
                 @click:append-inner="showPass = !showPass"
                 @update:model-value="passwordError = ''"
               />
